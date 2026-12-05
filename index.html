@@ -122,6 +122,9 @@
   .testmode .card .raw { display: block; }
   #timing { text-align: center; color: var(--muted); font-size: .78rem; margin-top: 8px; display: none; direction: ltr; font-family: ui-monospace, monospace; }
   .testmode #timing { display: block; }
+  #gate-demo { display: none; justify-content: center; align-items: center; flex-wrap: wrap; gap: 6px; color: var(--muted); font-size: .85rem; margin-bottom: 10px; }
+  #gate-demo button { padding: 6px 12px; border-radius: 99px; font-size: .85rem; background: var(--card2); }
+  .testmode #gate-demo { display: flex; }
 
   h2 { font-size: 1rem; color: var(--muted); margin: 22px 0 8px; font-weight: 600; }
   #history { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; }
@@ -200,6 +203,10 @@
   <div class="switches">
     <label class="switch live-switch"><input type="checkbox" id="live"> זיהוי רציף</label>
     <label class="switch"><input type="checkbox" id="test"> מצב בדיקה</label>
+  </div>
+
+  <div id="gate-demo">הדגמת שער:
+    <button data-label="eithan">איתן</button><button data-label="assaf">אסף</button><button data-label="dan">דן</button><button data-label="yonatan">יונתן</button>
   </div>
 
   <div class="result" id="result">
@@ -409,9 +416,39 @@ function loadFileSounds(labels) {
     a.src = `sounds/${l}.mp3`;
   }
 }
+// Secret gate: each agent has a personal sound in sounds/gate-<label>.mp3.
+// Loaded with fetch (so the app keeps it for offline use) and played with Web Audio.
+const gateAudio = {};
+let gateSrc = null;
+async function loadGateSounds(labels) {
+  for (const l of labels) {
+    try {
+      const r = await fetch(`sounds/gate-${l}.mp3`);
+      if (r.ok) gateAudio[l] = await r.arrayBuffer();
+    } catch {}
+  }
+}
+function stopGateSound() { try { gateSrc?.stop(); } catch {} gateSrc = null; }
+function gateSound(label) {
+  if (muted) return;
+  const data = gateAudio[label];
+  if (!data) return personSound(label);
+  const a = ac();
+  const play = buf => {
+    stopGateSound();
+    const src = a.createBufferSource();
+    src.buffer = buf; src.connect(a.destination); src.start();
+    gateSrc = src;
+  };
+  if (data instanceof AudioBuffer) return play(data);
+  a.decodeAudioData(data.slice(0))
+    .then(buf => { gateAudio[label] = buf; play(buf); })
+    .catch(() => personSound(label));
+}
 $("mute").textContent = muted ? "🔇" : "🔊";
 $("mute").onclick = () => {
   muted = !muted; localStorage.setItem("fc-muted", muted ? "1" : "0");
+  if (muted) stopGateSound();
   $("mute").textContent = muted ? "🔇" : "🔊";
   if (!muted) { ac(); sfx("click"); }
 };
@@ -545,16 +582,7 @@ async function scanGate(source) {
     gate.className = "gate show";
     await sleep(350);
     if (best.prob >= GATE_SURE) {
-      setAvatar($("g-avatar"), best.label);
-      $("g-welcome").textContent = `ברוך הבא, סוכן ${person(best.label).name}`;
-      $("g-sub").textContent = `IDENTITY CONFIRMED · ${(best.prob * 100).toFixed(1)}%`;
-      gate.classList.add("granted");
-      sfx("granted");
-      await sleep(250);
-      gate.classList.add("open");
-      await sleep(700);
-      personSound(best.label);
-      navigator.vibrate?.([60, 40, 60]);
+      await openGate(best.label, `IDENTITY CONFIRMED · ${(best.prob * 100).toFixed(1)}%`);
     } else {
       $("g-joke").textContent = pick(DENIED_JOKES);
       $("g-dsub").textContent = best.prob >= SURE
@@ -566,7 +594,31 @@ async function scanGate(source) {
     }
   } finally { busy = false; stage.classList.remove("scanning"); }
 }
-gate.onclick = () => { gate.className = "gate"; };
+async function openGate(label, subText) {
+  setAvatar($("g-avatar"), label);
+  $("g-welcome").textContent = `ברוך הבא, סוכן ${person(label).name}`;
+  $("g-sub").textContent = subText;
+  gate.classList.add("granted");
+  sfx("granted");
+  await sleep(250);
+  gate.classList.add("open");
+  await sleep(700);
+  gateSound(label);
+  navigator.vibrate?.([60, 40, 60]);
+}
+gate.onclick = () => { gate.className = "gate"; stopGateSound(); };
+
+// Test mode only: open the gate for one agent without a scan, to hear each agent's sound.
+document.querySelectorAll("#gate-demo button").forEach(b => b.onclick = async () => {
+  if (busy) return;
+  busy = true;
+  try {
+    stopGateSound();
+    gate.className = "gate show";
+    await sleep(350);
+    await openGate(b.dataset.label, "DEMO · TEST MODE");
+  } finally { busy = false; }
+});
 
 function setMode(m) {
   mode = m;
@@ -684,6 +736,7 @@ try {
   const labels = (await (await fetch("labels.json")).json()).labels;
   buildCards([...labels].sort());
   loadFileSounds(labels);
+  loadGateSounds(labels);
   $("snap").disabled = false;
   $("loading").remove();
 } catch (e) {
