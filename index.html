@@ -418,32 +418,44 @@ function loadFileSounds(labels) {
 }
 // Secret gate: each agent has a personal sound in sounds/gate-<label>.mp3.
 // Loaded with fetch (so the app keeps it for offline use) and played with Web Audio.
-const gateAudio = {};
+const AGENTS = ["assaf", "dan", "eithan", "yonatan"];
+const gateAudio = {};   // label -> ArrayBuffer, then AudioBuffer; null when there is no file
 let gateSrc = null;
-async function loadGateSounds(labels) {
-  for (const l of labels) {
+async function getGateBuffer(label) {
+  if (gateAudio[label] === undefined) {
     try {
-      const r = await fetch(`sounds/gate-${l}.mp3`);
-      if (r.ok) gateAudio[l] = await r.arrayBuffer();
-    } catch {}
+      const r = await fetch(`sounds/gate-${label}.mp3`);
+      gateAudio[label] = r.ok ? await r.arrayBuffer() : null;
+    } catch { gateAudio[label] = null; }
+  }
+  const d = gateAudio[label];
+  if (d && !(d instanceof AudioBuffer)) {
+    try { gateAudio[label] = await ac().decodeAudioData(d.slice(0)); }
+    catch { gateAudio[label] = null; }
+  }
+  return gateAudio[label];
+}
+function loadGateSounds(labels) {
+  // The four agents always (also for the test-mode demo), plus whatever the model knows.
+  for (const l of new Set([...AGENTS, ...labels])) {
+    if (gateAudio[l] === undefined) {
+      gateAudio[l] = fetch(`sounds/gate-${l}.mp3`)
+        .then(r => r.ok ? r.arrayBuffer() : null).catch(() => null)
+        .then(d => { gateAudio[l] = d; return d; });
+    }
   }
 }
 function stopGateSound() { try { gateSrc?.stop(); } catch {} gateSrc = null; }
-function gateSound(label) {
+async function gateSound(label) {
   if (muted) return;
-  const data = gateAudio[label];
-  if (!data) return personSound(label);
-  const a = ac();
-  const play = buf => {
-    stopGateSound();
-    const src = a.createBufferSource();
-    src.buffer = buf; src.connect(a.destination); src.start();
-    gateSrc = src;
-  };
-  if (data instanceof AudioBuffer) return play(data);
-  a.decodeAudioData(data.slice(0))
-    .then(buf => { gateAudio[label] = buf; play(buf); })
-    .catch(() => personSound(label));
+  if (gateAudio[label] instanceof Promise) await gateAudio[label];
+  const buf = await getGateBuffer(label);
+  if (muted) return;
+  if (!buf) return personSound(label);
+  stopGateSound();
+  const src = ac().createBufferSource();
+  src.buffer = buf; src.connect(ac().destination); src.start();
+  gateSrc = src;
 }
 $("mute").textContent = muted ? "🔇" : "🔊";
 $("mute").onclick = () => {
