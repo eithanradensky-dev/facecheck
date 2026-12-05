@@ -1,10 +1,8 @@
-Secret gate: each agent's personal sound (made with ElevenLabs):
-  gate-eithan.mp3   Russian balalaika tune
-  gate-assaf.mp3    Ethiopian krar and drums
-  gate-dan.mp3      a voice shouting "Skipper!"
-  gate-yonatan.mp3  a voice shouting "Patrick!"
-To hear them without a scan: turn on test mode and press a name under "הדגמת שער".
-
-Optional: a sound for the normal scan, named after the folder name in the dataset:
-  assaf.mp3  dan.mp3  eithan.mp3  yonatan.mp3
-If a file is missing, the app plays a built-in tune for that person.
+Personal sounds: when FaceCheck is 95% sure or more, it plays the person's sound
+(made with ElevenLabs). Below 95% there is no sound.
+  eithan.mp3   Russian balalaika tune
+  assaf.mp3    Ethiopian krar and drums
+  dan.mp3      a voice shouting "Skipper!"
+  yonatan.mp3  a voice shouting "Patrick!"
+A person in labels.json without a file here gets a short built-in tune.
+To hear them without a scan: turn on test mode and press a name under "השמעת צלילים".

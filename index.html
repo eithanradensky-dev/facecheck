@@ -32,11 +32,6 @@
   #install { display: none; background: var(--cyan); color: #04121a; font-weight: 800; font-size: .9rem; }
   #status { color: var(--muted); margin: 4px 0 10px; font-size: .92rem; min-height: 1.3em; }
 
-  .tabs { display: grid; grid-template-columns: 1fr 1fr; background: var(--card); border-radius: 14px; padding: 4px; margin: 8px 0 6px; }
-  .tabs button { border: 0; background: transparent; color: var(--muted); font: inherit; font-weight: 700; padding: 9px; border-radius: 11px; cursor: pointer; }
-  .tabs button.on { background: var(--card2); color: var(--text); }
-  body.gate-mode .tabs button.on { background: #3b0d0d; color: #fecaca; }
-
   /* ---------- camera stage ---------- */
   .stage { position: relative; width: 100%; aspect-ratio: 1/1; background: #000; border-radius: 24px; overflow: hidden; box-shadow: 0 10px 30px #000a; }
   .stage video, .stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -60,21 +55,12 @@
   .scantext { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); font: 700 .85rem ui-monospace, monospace;
               color: var(--cyan); letter-spacing: 2px; direction: ltr; display: none; text-shadow: 0 0 8px #000; }
   .stage.scanning .scantext { display: block; }
-  .hud { position: absolute; inset: 0; pointer-events: none; display: none; font: 700 .75rem ui-monospace, monospace; direction: ltr; color: #fca5a5; }
-  body.gate-mode .hud { display: block; }
-  body.gate-mode .stage { box-shadow: 0 0 0 3px #7f1d1d, 0 10px 30px #000a; }
-  .hud .rec { position: absolute; top: 18px; right: 62px; }
-  .hud .rec::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--bad); margin-right: 6px; animation: blink 1s steps(1) infinite; }
-  .hud .cam { position: absolute; top: 18px; left: 62px; }
-  .hud .clock { position: absolute; bottom: 20px; left: 62px; }
-  @keyframes blink { 50% { opacity: 0 } }
   .flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
   .flash.go { animation: flash .35s ease-out; }
   @keyframes flash { from { opacity: .85 } to { opacity: 0 } }
   .badge { position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); background: #000b; backdrop-filter: blur(6px);
            padding: 8px 16px; border-radius: 999px; font-size: 1.1rem; font-weight: 800; white-space: nowrap; opacity: 0; transition: opacity .3s; }
   .badge.show { opacity: 1; }
-  body.gate-mode .badge { display: none; }
   .loading { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 12px; align-items: center; justify-content: center; background: #000d; text-align: center; padding: 20px; }
   .spinner { width: 46px; height: 46px; border: 5px solid #fff2; border-top-color: var(--cyan); border-radius: 50%; animation: spin 1s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg) } }
@@ -84,7 +70,6 @@
   button, label.btn { font: inherit; border: 0; border-radius: 16px; padding: 12px 14px; cursor: pointer; background: var(--card); color: var(--text); text-align: center; font-size: 1rem; }
   button:active, label.btn:active { transform: scale(.96); }
   #snap { width: 78px; height: 78px; border-radius: 50%; padding: 0; font-size: 2rem; background: var(--cyan); box-shadow: 0 0 0 6px #22d3ee33; }
-  body.gate-mode #snap { background: var(--bad); box-shadow: 0 0 0 6px #ef444433; }
   #snap:disabled { opacity: .4; }
   input[type=file] { display: none; }
   .switches { display: flex; justify-content: center; gap: 18px; color: var(--muted); font-size: .92rem; margin-bottom: 8px; }
@@ -93,7 +78,6 @@
   .switch input::after { content: ""; position: absolute; top: 3px; right: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: .2s; }
   .switch input:checked { background: var(--ok); }
   .switch input:checked::after { right: 21px; }
-  body.gate-mode .live-switch { display: none; }
 
   /* ---------- result card ---------- */
   .result { background: var(--card); border-radius: 22px; padding: 16px; margin: 10px 0 12px; display: none; align-items: center; gap: 14px;
@@ -122,9 +106,9 @@
   .testmode .card .raw { display: block; }
   #timing { text-align: center; color: var(--muted); font-size: .78rem; margin-top: 8px; display: none; direction: ltr; font-family: ui-monospace, monospace; }
   .testmode #timing { display: block; }
-  #gate-demo { display: none; justify-content: center; align-items: center; flex-wrap: wrap; gap: 6px; color: var(--muted); font-size: .85rem; margin-bottom: 10px; }
-  #gate-demo button { padding: 6px 12px; border-radius: 99px; font-size: .85rem; background: var(--card2); }
-  .testmode #gate-demo { display: flex; }
+  #sound-demo { display: none; justify-content: center; align-items: center; flex-wrap: wrap; gap: 6px; color: var(--muted); font-size: .85rem; margin-bottom: 10px; }
+  #sound-demo button { padding: 6px 12px; border-radius: 99px; font-size: .85rem; background: var(--card2); }
+  .testmode #sound-demo { display: flex; }
 
   h2 { font-size: 1rem; color: var(--muted); margin: 22px 0 8px; font-weight: 600; }
   #history { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; }
@@ -133,38 +117,6 @@
   .empty { color: var(--muted); font-size: .9rem; }
   footer { color: var(--muted); font-size: .74rem; text-align: center; margin-top: 24px; line-height: 1.5; }
 
-  /* ---------- secret gate overlay ---------- */
-  .gate { position: fixed; inset: 0; z-index: 50; display: none; overflow: hidden; background: #020409; cursor: pointer; }
-  .gate.show { display: block; }
-  .gate .inside { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
-                  text-align: center; padding: 24px; background: radial-gradient(circle, #064e3b 0%, #020409 70%); }
-  .gate .big { font: 900 2.2rem ui-monospace, monospace; letter-spacing: 2px; direction: ltr; }
-  .gate .inside .big { color: #4ade80; text-shadow: 0 0 22px #22c55e; }
-  .gate .inside .avatar { width: 120px; height: 120px; font-size: 2.8rem; box-shadow: 0 0 0 6px #22c55e66, 0 0 40px #22c55e; }
-  .gate .welcome { font-size: 1.5rem; font-weight: 800; }
-  .gate .sub { color: #a7f3d0; font-family: ui-monospace, monospace; direction: ltr; }
-  .gate .tap { position: absolute; bottom: max(24px, env(safe-area-inset-bottom)); left: 0; right: 0; text-align: center; color: #fff8; font-size: .85rem; }
-  .door { position: absolute; top: 0; bottom: 0; width: 50.5%; transition: transform 1.1s cubic-bezier(.7, 0, .3, 1);
-          background: repeating-linear-gradient(0deg, #2b3445 0 6px, #232b39 6px 12px), #283142;
-          box-shadow: inset 0 0 60px #000c; display: flex; align-items: center; }
-  .door.l { left: 0; justify-content: flex-end; border-right: 3px solid #0b0f17; }
-  .door.r { right: 0; justify-content: flex-start; border-left: 3px solid #0b0f17; }
-  .door .stripe { position: absolute; left: 0; right: 0; height: 26px; background: repeating-linear-gradient(45deg, #facc15 0 16px, #111 16px 32px); opacity: .85; }
-  .door .stripe.t { top: 12%; } .door .stripe.b { bottom: 12%; }
-  .door .lamp { width: 26px; height: 26px; border-radius: 50%; margin: 0 14px; background: #7f1d1d; box-shadow: 0 0 0 4px #0008; }
-  .gate.granted .lamp { background: #22c55e; box-shadow: 0 0 22px #22c55e, 0 0 0 4px #0008; }
-  .gate.granted.open .door.l { transform: translateX(-100%); }
-  .gate.granted.open .door.r { transform: translateX(100%); }
-  .gate .denied { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
-                  text-align: center; padding: 24px; z-index: 2; background: #7f1d1dcc; animation: alarm .5s steps(1) infinite; }
-  .gate.refused .denied { display: flex; }
-  .gate.refused .lamp { background: #ef4444; box-shadow: 0 0 22px #ef4444, 0 0 0 4px #0008; }
-  .gate.refused { animation: shake .45s ease-in-out 3; }
-  .gate .denied .big { color: #fff; text-shadow: 0 0 20px #ef4444; }
-  .gate .denied .joke { font-size: 1.25rem; font-weight: 800; }
-  .gate .denied .sub { color: #fecaca; }
-  @keyframes alarm { 50% { background: #450a0acc; } }
-  @keyframes shake { 0%, 100% { transform: none } 25% { transform: translateX(-10px) } 75% { transform: translateX(10px) } }
 </style>
 </head>
 <body>
@@ -175,10 +127,6 @@
     <button class="icon-btn" id="mute" aria-label="צליל">🔊</button>
   </header>
 
-  <div class="tabs">
-    <button id="tab-normal" class="on">🔍 זיהוי</button>
-    <button id="tab-gate">🕵️ שער סודי</button>
-  </div>
   <p id="status">טוען את המודל…</p>
 
   <div class="stage" id="stage">
@@ -188,7 +136,6 @@
     <div class="corner c1"></div><div class="corner c2"></div><div class="corner c3"></div><div class="corner c4"></div>
     <div class="laser"></div>
     <div class="scantext">SCANNING…</div>
-    <div class="hud"><div class="rec">REC</div><div class="cam">SECURE CAM 01</div><div class="clock" id="clock"></div></div>
     <div class="flash" id="flash"></div>
     <div class="badge" id="badge"></div>
     <div class="loading" id="loading"><div class="spinner"></div><div>טוען את המודל… בפעם הראשונה זה לוקח כמה שניות</div></div>
@@ -205,7 +152,7 @@
     <label class="switch"><input type="checkbox" id="test"> מצב בדיקה</label>
   </div>
 
-  <div id="gate-demo">הדגמת שער:</div>
+  <div id="sound-demo">השמעת צלילים:</div>
 
   <div class="result" id="result">
     <div class="avatar" id="r-avatar"></div>
@@ -223,23 +170,6 @@
   <div id="history"><span class="empty">עוד לא סרקתם אף אחד</span></div>
 
   <footer>FaceCheck · איתן ואסף · מגמת AI<br>המודל רץ על הטלפון עצמו, והתמונות לא נשלחות לשום מקום.<br>רשת MobileNetV2 עם Transfer Learning · קלט 160×160</footer>
-</div>
-
-<div class="gate" id="gate">
-  <div class="inside">
-    <div class="big">ACCESS GRANTED</div>
-    <div class="avatar" id="g-avatar"></div>
-    <div class="welcome" id="g-welcome"></div>
-    <div class="sub" id="g-sub"></div>
-  </div>
-  <div class="door l"><div class="stripe t"></div><div class="stripe b"></div><div class="lamp"></div></div>
-  <div class="door r"><div class="stripe t"></div><div class="stripe b"></div><div class="lamp"></div></div>
-  <div class="denied">
-    <div class="big">ACCESS DENIED</div>
-    <div class="joke" id="g-joke"></div>
-    <div class="sub" id="g-dsub"></div>
-  </div>
-  <div class="tap">לחצו כדי לחזור</div>
 </div>
 
 <!-- ===== Technical block: LiteRT.js engine + the model contract ===== -->
@@ -333,7 +263,7 @@ const PEOPLE = {
   dogs:    { name: "כלב",   initial: "🐶", color: "#22c55e", practice: true },
 };
 const SURE = 0.70;        // below this the app does not name anyone (PRD)
-const GATE_SURE = 0.95;   // secret gate opens only above this (PRD)
+const SOUND_SURE = 0.95;  // the personal sound plays only at 95% or more
 const JOKES = [
   "🤔 הפרצוף הזה מבלבל אותי, נסו עוד זווית",
   "🧐 אני רואה מישהו… אבל לא בטוח מי",
@@ -343,19 +273,13 @@ const JOKES = [
   "🤷 זה נראה לי כמו כולם ביחד",
   "🥸 התחפושת עובדת. אני לא מזהה",
 ];
-const DENIED_JOKES = [
-  "🚫 אתה לא ברשימה, אחי",
-  "👮 המאבטח קיבל התראה. לברוח!",
-  "🥸 נחמד שניסית להתחפש",
-  "🔒 הדלת נשארת נעולה. נסו שוב עם הפרצוף האמיתי",
-];
 const HISTORY_MAX = 8;
 const CIRC = 2 * Math.PI * 45;
 
 const $ = id => document.getElementById(id);
 const video = $("video"), photo = $("photo"), stage = $("stage");
 let facing = "environment", liveTimer = null, busy = false, cardsBuilt = false;
-let mode = "normal", lastShot = null, lastBest = null, liveLastLabel = null;
+let lastShot = null, lastBest = null, liveLastLabel = null;
 
 const person = l => PEOPLE[l] || { name: l, initial: (l || "?")[0].toUpperCase(), color: "#64748b" };
 const pct = p => Math.round(p * 100) + "%";
@@ -363,10 +287,10 @@ const pick = arr => arr[Math.floor(Math.random() * arr.length)];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // ----------------------------- sounds -----------------------------
-// Each person gets a short tune made in the browser. To use a real sound
-// instead, put sounds/<label>.mp3 next to index.html (e.g. sounds/dan.mp3).
+// When the app is 95% sure or more, the person gets a personal sound: the file sounds/<label>.mp3
+// if there is one (Eithan, Assaf, Dan, Yonatan), otherwise a short tune made in the browser.
+// Below 95% there is no sound.
 let actx = null, muted = localStorage.getItem("fc-muted") === "1";
-const fileSounds = {};
 function ac() {
   if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
   if (actx.state === "suspended") actx.resume();
@@ -394,72 +318,50 @@ const SYNTH = {
   dogs:    () => { tone(190, 0, .12, "sawtooth", .3, 120); tone(190, .2, .12, "sawtooth", .3, 120); },
 };
 const SFX = {
-  unsure:  () => { tone(392, 0, .28, "triangle", .2, 370); tone(370, .3, .28, "triangle", .2, 349); tone(349, .6, .6, "triangle", .2, 300); }, // womp womp
-  granted: () => tune([784, 1047, 1319], "sine", 0.1, 0.22),
-  siren:   () => { for (let i = 0; i < 4; i++) { tone(600, i * .4, .2, "sawtooth", .13, 980); tone(980, i * .4 + .2, .2, "sawtooth", .13, 600); } },
   click:   () => tone(1400, 0, .04, "square", .08),
 };
 function sfx(name) { if (!muted) try { SFX[name](); } catch {} }
-function personSound(label) {
-  if (muted) return;
-  const f = fileSounds[label];
-  if (f) { f.currentTime = 0; f.play().catch(() => {}); return; }
-  try { (SYNTH[label] || (() => tune([600, 800], "sine", .12, .2)))(); } catch {}
-}
-function loadFileSounds(labels) {
+const AGENTS = ["eithan", "assaf", "dan", "yonatan"];   // the people we made sound files for
+const personAudio = {};   // label -> ArrayBuffer, then AudioBuffer; null when there is no file
+let personSrc = null;
+function loadPersonSounds(labels) {
+  // fetch (not <audio>) so the app keeps the files for offline use
   for (const l of labels) {
-    const a = new Audio();
-    a.preload = "auto";
-    a.oncanplaythrough = () => { fileSounds[l] = a; };
-    a.src = `sounds/${l}.mp3`;
-  }
-}
-// Secret gate: each agent has a personal sound in sounds/gate-<label>.mp3.
-// Loaded with fetch (so the app keeps it for offline use) and played with Web Audio.
-// The gate works for whoever is in labels.json. A person with a file sounds/gate-<label>.mp3
-// gets that sound (Eithan and Assaf always have theirs); anyone else gets a built-in tune.
-const AGENTS = ["eithan", "assaf", "dan", "yonatan"];   // the people we made gate sounds for
-const gateAudio = {};   // label -> ArrayBuffer, then AudioBuffer; null when there is no file
-let gateSrc = null;
-async function getGateBuffer(label) {
-  if (gateAudio[label] === undefined) {
-    try {
-      const r = await fetch(`sounds/gate-${label}.mp3`);
-      gateAudio[label] = r.ok ? await r.arrayBuffer() : null;
-    } catch { gateAudio[label] = null; }
-  }
-  const d = gateAudio[label];
-  if (d && !(d instanceof AudioBuffer)) {
-    try { gateAudio[label] = await ac().decodeAudioData(d.slice(0)); }
-    catch { gateAudio[label] = null; }
-  }
-  return gateAudio[label];
-}
-function loadGateSounds(labels) {
-  for (const l of labels) {
-    if (gateAudio[l] === undefined) {
-      gateAudio[l] = fetch(`sounds/gate-${l}.mp3`)
+    if (personAudio[l] === undefined) {
+      personAudio[l] = fetch(`sounds/${l}.mp3`)
         .then(r => r.ok ? r.arrayBuffer() : null).catch(() => null)
-        .then(d => { gateAudio[l] = d; return d; });
+        .then(d => { personAudio[l] = d; return d; });
     }
   }
 }
-function stopGateSound() { try { gateSrc?.stop(); } catch {} gateSrc = null; }
-async function gateSound(label) {
+async function getPersonBuffer(label) {
+  if (personAudio[label] === undefined) loadPersonSounds([label]);
+  if (personAudio[label] instanceof Promise) await personAudio[label];
+  const d = personAudio[label];
+  if (d && !(d instanceof AudioBuffer)) {
+    try { personAudio[label] = await ac().decodeAudioData(d.slice(0)); }
+    catch { personAudio[label] = null; }
+  }
+  return personAudio[label];
+}
+function stopPersonSound() { try { personSrc?.stop(); } catch {} personSrc = null; }
+async function personSound(label) {
   if (muted) return;
-  if (gateAudio[label] instanceof Promise) await gateAudio[label];
-  const buf = await getGateBuffer(label);
+  const buf = await getPersonBuffer(label);
   if (muted) return;
-  if (!buf) return personSound(label);
-  stopGateSound();
+  stopPersonSound();
+  if (!buf) {
+    try { (SYNTH[label] || (() => tune([600, 800], "sine", .12, .2)))(); } catch {}
+    return;
+  }
   const src = ac().createBufferSource();
   src.buffer = buf; src.connect(ac().destination); src.start();
-  gateSrc = src;
+  personSrc = src;
 }
 $("mute").textContent = muted ? "🔇" : "🔊";
 $("mute").onclick = () => {
   muted = !muted; localStorage.setItem("fc-muted", muted ? "1" : "0");
-  if (muted) stopGateSound();
+  if (muted) stopPersonSound();
   $("mute").textContent = muted ? "🔇" : "🔊";
   if (!muted) { ac(); sfx("click"); }
 };
@@ -558,8 +460,8 @@ async function classify(source) {
   return results;
 }
 
-// ----------------------------- normal mode -----------------------------
-async function scanNormal(source) {
+// ----------------------------- scan -----------------------------
+async function scan(source) {
   if (busy) return;
   busy = true;
   try {
@@ -570,92 +472,26 @@ async function scanNormal(source) {
     stage.classList.remove("scanning");
     const best = results[0];
     showResultCard(results);
-    if (best.prob >= SURE) personSound(best.label); else sfx("unsure");
+    if (best.prob >= SOUND_SURE) personSound(best.label);
     addHistory(shot, best);
     lastShot = shot; lastBest = best;
   } finally { busy = false; stage.classList.remove("scanning"); }
 }
 
-// ----------------------------- secret gate -----------------------------
-const gate = $("gate");
-async function scanGate(source) {
-  if (busy) return;
-  busy = true;
-  try {
-    sfx("click");
-    stage.classList.add("scanning");
-    const shot = snapshot(source);
-    const [results] = await Promise.all([classify(source), sleep(1400)]);
-    stage.classList.remove("scanning");
-    const best = results[0];
-    addHistory(shot, best);
-    lastShot = shot; lastBest = best;
-    gate.className = "gate show";
-    await sleep(350);
-    if (best.prob >= GATE_SURE) {
-      await openGate(best.label, `IDENTITY CONFIRMED · ${(best.prob * 100).toFixed(1)}%`);
-    } else {
-      $("g-joke").textContent = pick(DENIED_JOKES);
-      $("g-dsub").textContent = best.prob >= SURE
-        ? `MATCH ${(best.prob * 100).toFixed(1)}% < 95% · NOT ENOUGH`
-        : `NO MATCH · ${(best.prob * 100).toFixed(1)}%`;
-      gate.classList.add("refused");
-      sfx("siren");
-      navigator.vibrate?.([200, 100, 200, 100, 200]);
-    }
-  } finally { busy = false; stage.classList.remove("scanning"); }
-}
-async function openGate(label, subText) {
-  setAvatar($("g-avatar"), label);
-  $("g-welcome").textContent = `ברוך הבא, סוכן ${person(label).name}`;
-  $("g-sub").textContent = subText;
-  gate.classList.add("granted");
-  sfx("granted");
-  await sleep(250);
-  gate.classList.add("open");
-  await sleep(700);
-  gateSound(label);
-  navigator.vibrate?.([60, 40, 60]);
-}
-gate.onclick = () => { gate.className = "gate"; stopGateSound(); };
-
-// Test mode only: open the gate for one person without a scan, to hear their sound.
-// One button per person in labels.json; with the cats/dogs practice model, the people we made sounds for.
-function gateDemoLabels(labels) {
+// Test mode only: one button per person, to hear their sound without a scan.
+// With the cats/dogs practice model: the people we made sound files for.
+function soundDemoLabels(labels) {
   const people = labels.filter(l => !PEOPLE[l]?.practice);
   return people.length ? people : AGENTS;
 }
-function buildGateDemo(labels) {
+function buildSoundDemo(labels) {
   for (const label of labels) {
     const b = document.createElement("button");
     b.textContent = person(label).name;
-    b.onclick = async () => {
-      if (busy) return;
-      busy = true;
-      try {
-        stopGateSound();
-        gate.className = "gate show";
-        await sleep(350);
-        await openGate(label, "DEMO · TEST MODE");
-      } finally { busy = false; }
-    };
-    $("gate-demo").append(b);
+    b.onclick = () => { ac(); personSound(label); };
+    $("sound-demo").append(b);
   }
 }
-
-function setMode(m) {
-  mode = m;
-  document.body.classList.toggle("gate-mode", m === "gate");
-  $("tab-normal").classList.toggle("on", m === "normal");
-  $("tab-gate").classList.toggle("on", m === "gate");
-  if (m === "gate" && $("live").checked) { $("live").checked = false; $("live").onchange({ target: $("live") }); }
-  $("status").textContent = m === "gate"
-    ? "מצב שער סודי: רק מי שמזוהה ב־95% ומעלה נכנס"
-    : "כוונו את המצלמה כך שהפנים ימלאו את הריבוע, ולחצו 📸";
-}
-$("tab-normal").onclick = () => setMode("normal");
-$("tab-gate").onclick = () => setMode("gate");
-setInterval(() => { $("clock").textContent = new Date().toLocaleTimeString("en-GB"); }, 1000);
 
 // ----------------------------- camera & inputs -----------------------------
 async function useCamera() {
@@ -663,7 +499,7 @@ async function useCamera() {
   try {
     await FaceApp.startCamera(video, facing);
     video.classList.toggle("mirror", facing === "user");
-    setMode(mode);
+    $("status").textContent = "כוונו את המצלמה כך שהפנים ימלאו את הריבוע, ולחצו 📸";
   } catch (e) {
     $("status").textContent = "אין גישה למצלמה. אפשר לבחור תמונה מהגלריה.";
   }
@@ -673,7 +509,6 @@ function flash() {
   f.classList.remove("go"); void f.offsetWidth; f.classList.add("go");
   navigator.vibrate?.(30);
 }
-const scan = src => (mode === "gate" ? scanGate(src) : scanNormal(src));
 
 $("snap").onclick = () => {
   ac();  // phones allow sound only after a tap
@@ -707,9 +542,9 @@ $("live").onchange = e => {
       const best = results[0], sure = best.prob >= SURE;
       $("badge").textContent = sure ? `${person(best.label).name} · ${pct(best.prob)}` : "🤔 לא בטוח";
       $("badge").classList.add("show");
-      const label = sure ? best.label : null;
-      if (label && label !== liveLastLabel) personSound(label);
-      liveLastLabel = label;
+      // sound once when a person reaches 95%; again only after the camera lost them
+      if (best.prob >= SOUND_SURE && best.label !== liveLastLabel) { personSound(best.label); liveLastLabel = best.label; }
+      if (!sure) liveLastLabel = null;
     } finally { busy = false; }
   }, 600);
 };
@@ -758,10 +593,9 @@ try {
   await FaceApp.loadModel();
   const labels = (await (await fetch("labels.json")).json()).labels;
   buildCards([...labels].sort());
-  loadFileSounds(labels);
-  const demo = gateDemoLabels(labels);
-  buildGateDemo(demo);
-  loadGateSounds([...new Set([...labels, ...demo])].filter(l => !PEOPLE[l]?.practice));
+  const demo = soundDemoLabels(labels);
+  buildSoundDemo(demo);
+  loadPersonSounds([...new Set([...labels, ...demo])].filter(l => !PEOPLE[l]?.practice));
   $("snap").disabled = false;
   $("loading").remove();
 } catch (e) {

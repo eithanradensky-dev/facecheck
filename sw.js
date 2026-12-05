@@ -1,7 +1,7 @@
 // Keeps a copy of the app, the model and the engine on the phone, so it opens fast and works offline.
-const CACHE = "facecheck-v3";
+const CACHE = "facecheck-v4";
 const APP_FILES = ["./", "index.html", "manifest.json", "labels.json", "model.tflite", "icon-192.png", "icon-512.png",
-  "sounds/gate-assaf.mp3", "sounds/gate-dan.mp3", "sounds/gate-eithan.mp3", "sounds/gate-yonatan.mp3"];
+  "sounds/assaf.mp3", "sounds/dan.mp3", "sounds/eithan.mp3", "sounds/yonatan.mp3"];
 
 self.addEventListener("install", e => {
   // cache: "reload" skips the browser's own short-term cache, so a new version is really new.
