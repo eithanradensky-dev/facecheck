@@ -321,7 +321,6 @@ const SFX = {
   click:   () => tone(1400, 0, .04, "square", .08),
 };
 function sfx(name) { if (!muted) try { SFX[name](); } catch {} }
-const AGENTS = ["eithan", "assaf", "dan", "yonatan"];   // the people we made sound files for
 const personAudio = {};   // label -> ArrayBuffer, then AudioBuffer; null when there is no file
 let personSrc = null;
 function loadPersonSounds(labels) {
@@ -478,12 +477,7 @@ async function scan(source) {
   } finally { busy = false; stage.classList.remove("scanning"); }
 }
 
-// Test mode only: one button per person, to hear their sound without a scan.
-// With the cats/dogs practice model: the people we made sound files for.
-function soundDemoLabels(labels) {
-  const people = labels.filter(l => !PEOPLE[l]?.practice);
-  return people.length ? people : AGENTS;
-}
+// Test mode only: one button per label the model knows (from labels.json), to hear its sound without a scan.
 function buildSoundDemo(labels) {
   for (const label of labels) {
     const b = document.createElement("button");
@@ -593,9 +587,8 @@ try {
   await FaceApp.loadModel();
   const labels = (await (await fetch("labels.json")).json()).labels;
   buildCards([...labels].sort());
-  const demo = soundDemoLabels(labels);
-  buildSoundDemo(demo);
-  loadPersonSounds([...new Set([...labels, ...demo])].filter(l => !PEOPLE[l]?.practice));
+  buildSoundDemo(labels);
+  loadPersonSounds(labels.filter(l => !PEOPLE[l]?.practice));
   $("snap").disabled = false;
   $("loading").remove();
 } catch (e) {
