@@ -6,4 +6,4 @@ A phone web app that recognizes four people (Assaf, Dan, Eithan, Yonatan) with a
 Hanukkah AI project by Eithan Radensky and Assaf Elias.
 
 Only the app files are here: no photos and no dataset.
-Until the face model is trained, `model.tflite` and `labels.json` are the cats/dogs practice model.
+`model.tflite` and `labels.json` are our face model: MobileNetV2 transfer learning, 2 people (assaf, eithan), trained in Colab on 5.12.2026.
