@@ -205,9 +205,7 @@
     <label class="switch"><input type="checkbox" id="test"> מצב בדיקה</label>
   </div>
 
-  <div id="gate-demo">הדגמת שער:
-    <button data-label="eithan">איתן</button><button data-label="assaf">אסף</button><button data-label="dan">דן</button><button data-label="yonatan">יונתן</button>
-  </div>
+  <div id="gate-demo">הדגמת שער:</div>
 
   <div class="result" id="result">
     <div class="avatar" id="r-avatar"></div>
@@ -331,8 +329,8 @@ const PEOPLE = {
   eithan:  { name: "איתן",  initial: "אי", color: "#0ea5e9" },
   yonatan: { name: "יונתן", initial: "יו", color: "#ec4899" },
   // Practice model, so the app can be tried before our model is ready
-  cats:    { name: "חתול",  initial: "🐱", color: "#f59e0b" },
-  dogs:    { name: "כלב",   initial: "🐶", color: "#22c55e" },
+  cats:    { name: "חתול",  initial: "🐱", color: "#f59e0b", practice: true },
+  dogs:    { name: "כלב",   initial: "🐶", color: "#22c55e", practice: true },
 };
 const SURE = 0.70;        // below this the app does not name anyone (PRD)
 const GATE_SURE = 0.95;   // secret gate opens only above this (PRD)
@@ -418,7 +416,9 @@ function loadFileSounds(labels) {
 }
 // Secret gate: each agent has a personal sound in sounds/gate-<label>.mp3.
 // Loaded with fetch (so the app keeps it for offline use) and played with Web Audio.
-const AGENTS = ["assaf", "dan", "eithan", "yonatan"];
+// The gate works for whoever is in labels.json. A person with a file sounds/gate-<label>.mp3
+// gets that sound (Eithan and Assaf always have theirs); anyone else gets a built-in tune.
+const AGENTS = ["eithan", "assaf", "dan", "yonatan"];   // the people we made gate sounds for
 const gateAudio = {};   // label -> ArrayBuffer, then AudioBuffer; null when there is no file
 let gateSrc = null;
 async function getGateBuffer(label) {
@@ -436,8 +436,7 @@ async function getGateBuffer(label) {
   return gateAudio[label];
 }
 function loadGateSounds(labels) {
-  // The four agents always (also for the test-mode demo), plus whatever the model knows.
-  for (const l of new Set([...AGENTS, ...labels])) {
+  for (const l of labels) {
     if (gateAudio[l] === undefined) {
       gateAudio[l] = fetch(`sounds/gate-${l}.mp3`)
         .then(r => r.ok ? r.arrayBuffer() : null).catch(() => null)
@@ -620,17 +619,29 @@ async function openGate(label, subText) {
 }
 gate.onclick = () => { gate.className = "gate"; stopGateSound(); };
 
-// Test mode only: open the gate for one agent without a scan, to hear each agent's sound.
-document.querySelectorAll("#gate-demo button").forEach(b => b.onclick = async () => {
-  if (busy) return;
-  busy = true;
-  try {
-    stopGateSound();
-    gate.className = "gate show";
-    await sleep(350);
-    await openGate(b.dataset.label, "DEMO · TEST MODE");
-  } finally { busy = false; }
-});
+// Test mode only: open the gate for one person without a scan, to hear their sound.
+// One button per person in labels.json; with the cats/dogs practice model, the people we made sounds for.
+function gateDemoLabels(labels) {
+  const people = labels.filter(l => !PEOPLE[l]?.practice);
+  return people.length ? people : AGENTS;
+}
+function buildGateDemo(labels) {
+  for (const label of labels) {
+    const b = document.createElement("button");
+    b.textContent = person(label).name;
+    b.onclick = async () => {
+      if (busy) return;
+      busy = true;
+      try {
+        stopGateSound();
+        gate.className = "gate show";
+        await sleep(350);
+        await openGate(label, "DEMO · TEST MODE");
+      } finally { busy = false; }
+    };
+    $("gate-demo").append(b);
+  }
+}
 
 function setMode(m) {
   mode = m;
@@ -748,7 +759,9 @@ try {
   const labels = (await (await fetch("labels.json")).json()).labels;
   buildCards([...labels].sort());
   loadFileSounds(labels);
-  loadGateSounds(labels);
+  const demo = gateDemoLabels(labels);
+  buildGateDemo(demo);
+  loadGateSounds([...new Set([...labels, ...demo])].filter(l => !PEOPLE[l]?.practice));
   $("snap").disabled = false;
   $("loading").remove();
 } catch (e) {
