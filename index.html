@@ -247,7 +247,42 @@ async function startCamera(video, facing = "user") {
   await video.play();
 }
 
-window.FaceApp = { loadModel, predict, startCamera, showError };
+// FACE CHECK: before our model names anyone, a small ready-made face detector (BlazeFace by Google
+// MediaPipe, face_detector.tflite, 230 KB) looks at the same centre square. Our model always picks one
+// of the people it knows, even for an empty wall, so with no face in the square the app says "not sure".
+let faceModel = null;
+const FACE_SIZE = 128;            // BlazeFace input: 128 x 128, RGB scaled to -1..1
+const faceCanvas = document.createElement("canvas");
+const faceCtx = faceCanvas.getContext("2d", { willReadFrequently: true });
+async function loadFaceModel(url = "face_detector.tflite") {
+  if (!engineLoaded) { await loadLiteRt(WASM_URL); engineLoaded = true; }
+  faceModel = await loadAndCompile(url, { accelerator: "wasm" });
+}
+// Returns the detector's best face score 0..1 (it checks 896 places in the square).
+async function faceScore(source) {
+  const w = source.videoWidth || source.naturalWidth || source.width;
+  const h = source.videoHeight || source.naturalHeight || source.height;
+  const side = Math.min(w, h);
+  faceCanvas.width = faceCanvas.height = FACE_SIZE;
+  faceCtx.drawImage(source, (w - side) / 2, (h - side) / 2, side, side, 0, 0, FACE_SIZE, FACE_SIZE);
+  const rgba = faceCtx.getImageData(0, 0, FACE_SIZE, FACE_SIZE).data;
+  const input = new Float32Array(FACE_SIZE * FACE_SIZE * 3);
+  for (let i = 0, j = 0; i < rgba.length; i += 4) {
+    input[j++] = rgba[i] / 127.5 - 1; input[j++] = rgba[i + 1] / 127.5 - 1; input[j++] = rgba[i + 2] / 127.5 - 1;
+  }
+  const inputTensor = new Tensor(input, [1, FACE_SIZE, FACE_SIZE, 3]);
+  const outputs = await faceModel.run(inputTensor);
+  let best = -Infinity;
+  for (const t of outputs) {
+    const data = t.toTypedArray();
+    if (data.length === 896) for (const v of data) if (v > best) best = v;   // the score output: one number per place
+  }
+  inputTensor.delete();
+  outputs.forEach(t => t.delete());
+  return 1 / (1 + Math.exp(-Math.max(-100, Math.min(100, best))));
+}
+
+window.FaceApp = { loadModel, predict, startCamera, showError, loadFaceModel, faceScore };
 window.dispatchEvent(new Event("faceapp-ready"));
 </script>
 <!-- ===== End of technical block ===== -->
@@ -268,6 +303,7 @@ const PEOPLE = {
 };
 const SURE = 0.70;        // below this the app does not name anyone (PRD)
 const SOUND_SURE = 0.95;  // the personal sound plays only at 95% or more
+const FACE_SURE = 0.75;   // face detector score needed before the app names anyone (no face -> "not sure")
 const JOKES = [
   "🤔 הפרצוף הזה מבלבל אותי, נסו עוד זווית",
   "🧐 אני רואה מישהו… אבל לא בטוח מי",
@@ -277,13 +313,21 @@ const JOKES = [
   "🤷 זה נראה לי כמו כולם ביחד",
   "🥸 התחפושת עובדת. אני לא מזהה",
 ];
+// Shown when the face detector finds no face in the square (an empty room, a wall, the ceiling)
+const NO_FACE_JOKES = [
+  "👀 לא רואה פה אף אחד. איפה כולם?",
+  "🧱 קיר יפה, אבל הוא לא במאגר שלי",
+  "👻 אין פה פנים… או שזו רוח רפאים?",
+  "🛋️ ספה ריקה. כולם הלכו לאכול סופגניות?",
+  "🔍 חיפשתי פנים בריבוע ולא מצאתי",
+];
 const HISTORY_MAX = 8;
 const CIRC = 2 * Math.PI * 45;
 
 const $ = id => document.getElementById(id);
 const video = $("video"), photo = $("photo"), stage = $("stage");
 let facing = "environment", liveTimer = null, busy = false, cardsBuilt = false;
-let lastShot = null, lastBest = null, liveLastLabel = null;
+let lastShot = null, lastBest = null, liveLastLabel = null, faceCheck = false;
 
 const person = l => PEOPLE[l] || { name: l, initial: (l || "?")[0].toUpperCase(), color: "#64748b" };
 const pct = p => Math.round(p * 100) + "%";
@@ -401,17 +445,18 @@ function updateCards(results, ms) {
   for (const r of results) {
     const card = $("card-" + r.label);
     if (!card) continue;
-    card.classList.toggle("best", r === best && best.prob >= SURE);
-    card.style.borderColor = r === best && best.prob >= SURE ? person(r.label).color : "transparent";
+    card.classList.toggle("best", r === best && best.sure);
+    card.style.borderColor = r === best && best.sure ? person(r.label).color : "transparent";
     card.querySelector(".fg").style.strokeDashoffset = CIRC * (1 - r.prob);
     card.querySelector(".pct").textContent = pct(r.prob);
     card.querySelector(".raw").textContent = "p = " + r.prob.toFixed(4);
   }
-  $("timing").textContent = `inference ${ms.toFixed(0)} ms · ` + results.map(r => `${r.label}=${r.prob.toFixed(4)}`).join("  ");
+  $("timing").textContent = `inference ${ms.toFixed(0)} ms · ` + results.map(r => `${r.label}=${r.prob.toFixed(4)}`).join("  ") +
+    (faceCheck ? `  · face=${best.face.toFixed(3)}` : "");
 }
 
 function showResultCard(results) {
-  const best = results[0], sure = best.prob >= SURE;
+  const best = results[0], sure = best.sure;
   const card = $("result");
   card.classList.remove("show"); void card.offsetWidth; card.classList.add("show");
   if (sure) {
@@ -426,8 +471,13 @@ function showResultCard(results) {
     $("r-avatar").style.background = "#334155";
     card.style.borderColor = "var(--card2)";
     $("r-who").textContent = "לא בטוח";
-    $("r-line").textContent = pick(JOKES);
-    $("r-hint").textContent = `הכי קרוב: ${person(best.label).name} (${pct(best.prob)})`;
+    if (best.noFace) {
+      $("r-line").textContent = pick(NO_FACE_JOKES);
+      $("r-hint").textContent = "כוונו את המצלמה כך שהפנים ימלאו את הריבוע";
+    } else {
+      $("r-line").textContent = pick(JOKES);
+      $("r-hint").textContent = `הכי קרוב: ${person(best.label).name} (${pct(best.prob)})`;
+    }
   }
   $("badge").textContent = sure ? `${person(best.label).name} · ${pct(best.prob)}` : "🤔 לא בטוח";
   $("badge").classList.add("show");
@@ -445,11 +495,11 @@ function snapshot(source) {
 }
 
 function addHistory(shot, best) {
-  const sure = best.prob >= SURE;
+  const sure = best.sure;
   const div = document.createElement("div");
   div.className = "shot";
   div.innerHTML = `<img src="${shot.toDataURL("image/jpeg", 0.7)}" alt="" style="border-color:${sure ? person(best.label).color : "#334155"}">
-                   <div>${sure ? person(best.label).name : "?"} ${pct(best.prob)}</div>`;
+                   <div>${sure ? person(best.label).name : "?"} ${best.noFace ? "👀" : pct(best.prob)}</div>`;
   const hist = $("history");
   hist.querySelector(".empty")?.remove();
   hist.prepend(div);
@@ -459,6 +509,11 @@ function addHistory(shot, best) {
 async function classify(source) {
   const t0 = performance.now();
   const results = await FaceApp.predict(source);
+  const best = results[0];
+  // Our model always picks someone, even for a wall. So first: is there a face in the square at all?
+  best.face = faceCheck ? await FaceApp.faceScore(source) : 1;
+  best.noFace = best.face < FACE_SURE;
+  best.sure = !best.noFace && best.prob >= SURE;
   updateCards(results, performance.now() - t0);
   return results;
 }
@@ -475,7 +530,7 @@ async function scan(source) {
     stage.classList.remove("scanning");
     const best = results[0];
     showResultCard(results);
-    if (best.prob >= SOUND_SURE) personSound(best.label);
+    if (best.sure && best.prob >= SOUND_SURE) personSound(best.label);
     addHistory(shot, best);
     lastShot = shot; lastBest = best;
   } finally { busy = false; stage.classList.remove("scanning"); }
@@ -537,11 +592,11 @@ $("live").onchange = e => {
     busy = true;
     try {
       const results = await classify(video);
-      const best = results[0], sure = best.prob >= SURE;
+      const best = results[0], sure = best.sure;
       $("badge").textContent = sure ? `${person(best.label).name} · ${pct(best.prob)}` : "🤔 לא בטוח";
       $("badge").classList.add("show");
       // sound once when a person reaches 95%; again only after the camera lost them
-      if (best.prob >= SOUND_SURE && best.label !== liveLastLabel) { personSound(best.label); liveLastLabel = best.label; }
+      if (sure && best.prob >= SOUND_SURE && best.label !== liveLastLabel) { personSound(best.label); liveLastLabel = best.label; }
       if (!sure) liveLastLabel = null;
     } finally { busy = false; }
   }, 600);
@@ -553,7 +608,7 @@ async function makeShareImage() {
   const W = 1080, H = 1350, c = document.createElement("canvas");
   c.width = W; c.height = H;
   const g = c.getContext("2d");
-  const sure = lastBest.prob >= SURE, p = person(lastBest.label);
+  const sure = lastBest.sure, p = person(lastBest.label);
   const grad = g.createLinearGradient(0, 0, 0, H);
   grad.addColorStop(0, "#0c2236"); grad.addColorStop(1, "#070b14");
   g.fillStyle = grad; g.fillRect(0, 0, W, H);
@@ -567,7 +622,7 @@ async function makeShareImage() {
   g.font = "900 96px system-ui, Arial";
   g.fillText(sure ? p.name : "לא בטוח 🤔", W / 2, 1110);
   g.font = "700 52px system-ui, Arial"; g.fillStyle = "#cbd5e1";
-  g.fillText(sure ? `זוהה ב־${pct(lastBest.prob)}` : `הכי קרוב: ${p.name} (${pct(lastBest.prob)})`, W / 2, 1185);
+  g.fillText(sure ? `זוהה ב־${pct(lastBest.prob)}` : lastBest.noFace ? "לא נמצאו פנים בתמונה" : `הכי קרוב: ${p.name} (${pct(lastBest.prob)})`, W / 2, 1185);
   g.direction = "ltr"; g.font = "900 44px system-ui, Arial"; g.fillStyle = "#22d3ee";
   g.fillText("FaceCheck", W / 2, 1280);
   return new Promise(r => c.toBlob(r, "image/png"));
@@ -608,6 +663,11 @@ try {
   buildCards([...labels].sort());
   buildSoundDemo(labels);
   loadPersonSounds(labels.filter(l => !PEOPLE[l]?.practice));
+  // The face check is for a people model only (the cats/dogs practice model has no human faces).
+  if (labels.some(l => !PEOPLE[l]?.practice)) {
+    try { await FaceApp.loadFaceModel(); faceCheck = true; }
+    catch (e) { FaceApp.showError("Face detector failed to load, the app works without it: " + (e.stack || e)); }
+  }
   $("snap").disabled = false;
   $("loading").remove();
 } catch (e) {

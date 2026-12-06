@@ -1,6 +1,6 @@
 // Keeps a copy of the app, the model and the engine on the phone, so it opens fast and works offline.
-const CACHE = "facecheck-v8";
-const APP_FILES = ["./", "index.html", "manifest.json", "labels.json", "model.tflite", "icon-192.png", "icon-512.png",
+const CACHE = "facecheck-v9";
+const APP_FILES = ["./", "index.html", "manifest.json", "labels.json", "model.tflite", "face_detector.tflite", "icon-192.png", "icon-512.png",
   "sounds/assaf.mp3", "sounds/dan.mp3", "sounds/eithan.mp3", "sounds/yonatan.mp3"];
 
 self.addEventListener("install", e => {
