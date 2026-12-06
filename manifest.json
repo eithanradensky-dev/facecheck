@@ -1,7 +1,7 @@
 {
   "name": "FaceCheck",
   "short_name": "FaceCheck",
-  "description": "מזהה את איתן, אסף, דן ויונתן במצלמה, בעזרת רשת CNN שאימנו בעצמנו",
+  "description": "מזהה את איתן ואסף במצלמה, בעזרת רשת CNN שאימנו בעצמנו",
   "lang": "he",
   "dir": "rtl",
   "start_url": "./",

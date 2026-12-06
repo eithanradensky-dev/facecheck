@@ -9,6 +9,10 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
+<script>
+  // Catch Chrome's install offer as early as possible: it can arrive while the model is still downloading.
+  window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); window.installOffer = e; });
+</script>
 <title>FaceCheck</title>
 <style>
   :root {
@@ -580,6 +584,21 @@ $("share").onclick = async () => {
   }
 };
 
+// ----------------------------- install as an app -----------------------------
+// Set up before the model loads (it takes a few seconds), so the install offer is not missed.
+let installEvent = null;
+function offerInstall(e) { installEvent = e; $("install").style.display = "block"; }
+if (window.installOffer) offerInstall(window.installOffer);
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); offerInstall(e); });
+$("install").onclick = async () => {
+  if (!installEvent) return;
+  installEvent.prompt();
+  await installEvent.userChoice;
+  installEvent = null; window.installOffer = null; $("install").style.display = "none";
+};
+window.addEventListener("appinstalled", () => { $("install").style.display = "none"; });
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+
 // ----------------------------- start -----------------------------
 await waitForApp();
 useCamera();
@@ -596,17 +615,6 @@ try {
   FaceApp.showError("Model failed to load: " + (e.stack || e));
 }
 
-// ----------------------------- install as an app -----------------------------
-let installEvent = null;
-window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvent = e; $("install").style.display = "block"; });
-$("install").onclick = async () => {
-  if (!installEvent) return;
-  installEvent.prompt();
-  await installEvent.userChoice;
-  installEvent = null; $("install").style.display = "none";
-};
-window.addEventListener("appinstalled", () => { $("install").style.display = "none"; });
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>
 </body>
 </html>
